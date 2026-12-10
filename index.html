@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quản lý kho linh kiện điện tử bằng QR</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<!-- Firebase compat SDK: giữ app.js dạng JavaScript thông thường -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
+<script src="./firebase-config.js"></script>
+<style>
+:root{--bg:#f3f6fb;--card:#fff;--ink:#172033;--muted:#64748b;--blue:#2563eb;--line:#dbe3ef;--red:#dc2626;--green:#15803d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:#14213d;color:#fff;padding:22px max(18px,calc((100% - 1180px)/2)}
+header h1{margin:0;font-size:24px}header p{margin:5px 0 0;color:#cbd5e1}
+main{max-width:1180px;margin:22px auto;padding:0 16px}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+input,select,button{font:inherit;border-radius:9px;padding:10px 12px;border:1px solid var(--line)}
+input,select{background:#fff;min-width:0}button{cursor:pointer;background:var(--blue);color:white;border:0;font-weight:600}
+button.secondary{background:#e8eef9;color:#1e3a8a}button.danger{background:#fee2e2;color:#991b1b}
+button:disabled{opacity:.5;cursor:not-allowed}
+.search{flex:1;min-width:230px}.layout{display:grid;grid-template-columns:minmax(280px,390px) 1fr;gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 4px 18px #17203308}
+h2{font-size:18px;margin:0 0 14px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{display:flex;flex-direction:column;gap:4px}.field.full{grid-column:1/-1}.field label{font-size:13px;color:var(--muted);font-weight:600}
+.field input{width:100%}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:610px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);vertical-align:middle}th{font-size:12px;text-transform:uppercase;color:var(--muted);letter-spacing:.04em}td small{color:var(--muted)}
+.loc{font-weight:650;color:#1d4ed8}.empty{text-align:center;color:var(--muted);padding:28px}
+#qrModal{display:none;position:fixed;inset:0;background:#0f172a99;z-index:5;align-items:center;justify-content:center;padding:16px}
+.modal{background:white;border-radius:16px;padding:22px;max-width:420px;width:100%;text-align:center;max-height:90vh;overflow:auto}
+#qrcode{display:flex;justify-content:center;margin:16px auto}#reader{width:100%;max-width:420px;margin:12px auto}
+.hint{font-size:13px;color:var(--muted)}.stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px}.stat b{font-size:20px;display:block}
+.status{padding:10px 13px;border-radius:10px;background:#eff6ff;color:#1e40af;margin:0 0 14px;font-size:14px}
+.status.ok{background:#f0fdf4;color:#166534}.status.err{background:#fef2f2;color:#991b1b}
+.authgrid{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.formgrid{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.authgrid{grid-template-columns:1fr}.authgrid button{width:100%}}
+@media(max-width:450px){.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}}
+@media print{body *{visibility:hidden}#qrModal,#qrModal *{visibility:visible}#qrModal{display:flex!important;position:absolute;background:white;inset:0}.modal{box-shadow:none}}
+</style>
+</head>
+<body>
+<header><h1>Quản lý kho linh kiện điện tử</h1><p>Tra cứu vị trí linh kiện bằng mã hàng hoặc quét mã QR.</p></header>
+<main>
+  <div id="connectionStatus" class="status">Đang kiểm tra kết nối cơ sở dữ liệu...</div>
+  <section class="card" style="margin-bottom:14px">
+    <h2>Đăng nhập kho dùng chung</h2>
+    <p class="hint">Dùng cùng một tài khoản trên máy tính và điện thoại. Tài khoản được tạo trước trong Firebase Console.</p>
+    <div class="authgrid">
+      <div class="field"><label for="loginEmail">Email</label><input id="loginEmail" type="email" autocomplete="username" placeholder="email@example.com"></div>
+      <div class="field"><label for="loginPassword">Mật khẩu</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Mật khẩu"></div>
+      <button id="loginBtn" type="button" onclick="login()">Đăng nhập</button>
+    </div>
+    <div class="actions"><button id="logoutBtn" type="button" class="secondary" onclick="logout()" style="display:none">Đăng xuất</button>
+      <button id="migrateBtn" type="button" class="secondary" onclick="uploadOldLocalData()" style="display:none">Đưa dữ liệu trên máy này lên kho chung</button></div>
+    <p id="accountInfo" class="hint">Chưa đăng nhập.</p>
+  </section>
+  <div class="stats">
+    <div class="stat"><b id="totalItems">0</b><small>Mã linh kiện</small></div>
+    <div class="stat"><b id="totalQty">0</b><small>Tổng số lượng</small></div>
+  </div>
+  <div class="card" style="margin-bottom:14px">
+    <h2>Địa chỉ website dùng trong mã QR</h2>
+    <div class="field">
+      <label for="siteUrl">Đường dẫn website đã đăng tải phần mềm</label>
+      <input id="siteUrl" placeholder="https://nhatnguyen8112002.github.io/linhkien/">
+    </div>
+    <p class="hint">Dùng địa chỉ GitHub Pages của kho. QR sẽ mở website và tự tra cứu mã linh kiện từ cơ sở dữ liệu dùng chung.</p>
+    <div class="actions"><button type="button" class="secondary" onclick="saveSiteUrl()">Lưu địa chỉ website</button></div>
+  </div>
+  <div class="toolbar">
+    <input id="search" class="search" placeholder="Nhập mã / tên linh kiện / vị trí để tìm..." oninput="render()">
+    <button onclick="openScanner()">Quét QR bằng camera</button>
+    <button class="secondary" onclick="document.getElementById('importFile').click()">Nhập dữ liệu JSON</button>
+    <button class="secondary" onclick="exportData()">Xuất dữ liệu JSON</button>
+    <button class="secondary" onclick="printAllQR()">In QR toàn bộ kho</button>
+    <input id="importFile" type="file" accept="application/json" hidden onchange="importData(event)">
+  </div>
+  <div class="layout">
+    <section class="card">
+      <h2 id="formTitle">Thêm linh kiện mới</h2>
+      <form id="partForm">
+        <div class="formgrid">
+          <div class="field"><label for="code">Mã linh kiện *</label><input id="code" required placeholder="VD: RES-10K"></div>
+          <div class="field"><label for="name">Tên linh kiện *</label><input id="name" required placeholder="Điện trở 10kΩ"></div>
+          <div class="field"><label for="category">Nhóm linh kiện</label><input id="category" placeholder="Điện trở, IC, tụ..."></div>
+          <div class="field"><label for="qty">Số lượng</label><input id="qty" type="number" min="0" value="1"></div>
+          <div class="field"><label for="zone">Khu vực</label><input id="zone" placeholder="Khu A"></div>
+          <div class="field"><label for="shelf">Kệ</label><input id="shelf" placeholder="Kệ 02"></div>
+          <div class="field"><label for="drawer">Ngăn / tầng</label><input id="drawer" placeholder="Ngăn 05"></div>
+          <div class="field"><label for="box">Hộp / khay</label><input id="box" placeholder="Hộp B3"></div>
+          <div class="field full"><label for="note">Ghi chú / thông số</label><input id="note" placeholder="Điện áp, công suất, package..."></div>
+        </div>
+        <div class="actions">
+          <button type="submit">Lưu linh kiện</button>
+          <button type="button" class="secondary" onclick="resetForm()">Làm mới</button>
+        </div>
+      </form>
+      <p class="hint">* Mã linh kiện phải là duy nhất. Mỗi mã sẽ có một QR riêng, chứa mã để tra cứu vị trí.</p>
+    </section>
+    <section class="card">
+      <h2>Danh sách linh kiện</h2>
+      <div class="tablewrap"><table><thead><tr><th>Mã / Tên</th><th>Vị trí lưu trữ</th><th>SL</th><th>Thao tác</th></tr></thead><tbody id="partsBody"></tbody></table></div>
+      <div id="empty" class="empty">Chưa có dữ liệu. Hãy đăng nhập và thêm linh kiện.</div>
+    </section>
+  </div>
+</main>
+<footer>Dữ liệu kho được lưu trên Cloud Firestore. Cần Internet và đăng nhập để đồng bộ giữa các thiết bị.</footer>
+<div id="qrModal">
+ <div class="modal">
+  <h2 id="modalTitle">Mã QR linh kiện</h2>
+  <div id="qrcode"></div>
+  <div id="modalInfo"></div>
+  <div class="actions" style="justify-content:center">
+   <button onclick="downloadCurrentQR()">Tải QR PNG</button>
+   <button class="secondary" onclick="window.print()">In nhãn QR</button>
+   <button class="secondary" onclick="closeModal()">Đóng</button>
+  </div>
+ </div>
+</div>
+<script src="./app.js"></script>
+</body>
+</html>
