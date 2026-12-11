@@ -11,14 +11,17 @@ function locationText(p){return [p.zone,p.shelf,p.drawer,p.box].filter(Boolean).
 function render(){
  const q=$('search').value.trim().toLowerCase();
  const list=parts.filter(p=>[p.code,p.name,p.category,p.zone,p.shelf,p.drawer,p.box,p.note].join(' ').toLowerCase().includes(q));
- $('partsBody').innerHTML=list.map(p=>`<tr>
- <td><b>${esc(p.code)}</b><br>${esc(p.name)}<br><small>${esc(p.category||'')}</small></td>
- <td class="loc">${esc(locationText(p))}</td><td>${Number(p.qty)||0}</td>
- <td><button class="secondary" onclick="showQR('${encodeURIComponent(p.code)}')">QR</button> <button class="secondary" onclick="editPart('${encodeURIComponent(p.code)}')">Sửa</button> <button class="danger" onclick="deletePart('${encodeURIComponent(p.code)}')">Xóa</button></td>
- </tr>`).join('');
+ $('partsBody').innerHTML=list.map(p=>{const qty=Number(p.qty)||0;const qtyClass=qty===0?'zero':qty<=5?'low':'';return `<tr>
+ <td><b>${esc(p.code)}</b><small>${esc(p.name)}</small></td>
+ <td>${esc(p.category||'—')}</td><td class="loc">${esc(locationText(p))}</td><td><span class="qty-pill ${qtyClass}">${qty}</span></td>
+ <td><div class="row-actions"><button class="secondary" onclick="showQR('${encodeURIComponent(p.code)}')">QR</button><button class="secondary" onclick="editPart('${encodeURIComponent(p.code)}')">Sửa</button><button class="danger" onclick="deletePart('${encodeURIComponent(p.code)}')">Xóa</button></div></td>
+ </tr>`}).join('');
  $('empty').style.display=list.length?'none':'block';
+ if($('listCount'))$('listCount').textContent=list.length+' BẢN GHI';
  $('totalItems').textContent=parts.length;
  $('totalQty').textContent=parts.reduce((s,p)=>s+(Number(p.qty)||0),0);
+ if($('siteUrlDisplay'))$('siteUrlDisplay').textContent=getSiteUrl();
+ if($('userChip')&&currentUser)$('userChip').textContent=currentUser.email||'Tài khoản đã đăng nhập';
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function resetForm(){ $('partForm').reset();$('qty').value=1;editingCode=null;$('formTitle').textContent='Thêm linh kiện mới';$('code').disabled=false;}
@@ -42,10 +45,10 @@ async function deletePart(encoded){const code=decodeURIComponent(encoded);if(!re
  if(confirm('Xóa linh kiện '+code+' khỏi kho chung?')){try{await db.collection('parts').doc(docId(code)).delete();if(editingCode===code)resetForm();}
  catch(err){alert('Không xóa được: '+err.message);}}
 }
-function getSiteUrl(){return localStorage.getItem('electronic_parts_site_url')||'https://nhatnguyen8112002.github.io/linhkien/';}
+function getSiteUrl(){const saved=localStorage.getItem('electronic_parts_site_url');if(!saved||saved.includes('/linhkien/'))return 'https://nhatnguyen8112002.github.io/linhkiendientuoto56/';return saved;}
 function saveSiteUrl(){
  const value=$('siteUrl').value.trim();
- try{const u=new URL(value);if(!['http:','https:'].includes(u.protocol))throw new Error();localStorage.setItem('electronic_parts_site_url',u.href);alert('Đã lưu địa chỉ website cho mã QR.');}
+ try{const u=new URL(value);if(!['http:','https:'].includes(u.protocol))throw new Error();localStorage.setItem('electronic_parts_site_url',u.href);localStorage.setItem('eci_site_setup_done','1');$('setupScreen').style.display='none';$('appShell').style.display='block';showView('overview');alert('Đã lưu địa chỉ website. Hệ thống kho đã sẵn sàng.');}
  catch(e){alert('Vui lòng nhập địa chỉ website hợp lệ, bắt đầu bằng https:// hoặc http://');}
 }
 function qrPayload(code){const u=new URL(getSiteUrl());u.searchParams.set('code',code);return u.href;}
@@ -138,15 +141,34 @@ function initFirebase(){
    firebase.initializeApp(window.FIREBASE_CONFIG);auth=firebase.auth();db=firebase.firestore();
    auth.onAuthStateChanged(user=>{
      currentUser=user;
-     $('loginBtn').style.display=user?'none':'inline-block';$('logoutBtn').style.display=user?'inline-block':'none';
-     $('migrateBtn').style.display=user?'inline-block':'none';
-     $('accountInfo').textContent=user?'Đã đăng nhập: '+(user.email||'tài khoản kho')+'. UID: '+user.uid:'Chưa đăng nhập.';
-     if(user){subscribeToParts();setStatus('Đã đăng nhập. Đang kết nối dữ liệu kho...');}
+     $('loginBtn').style.display=user?'none':'inline-flex';
+     $('logoutBtn').style.display=user?'inline-flex':'none';
+     $('migrateBtn').style.display=user?'inline-flex':'none';
+     $('accountInfo').textContent=user?'Đã đăng nhập: '+(user.email||'tài khoản kho'):'Chưa đăng nhập.';
+     $('loginScreen').style.display=user?'none':'grid';
+     $('setupScreen').style.display=user?(localStorage.getItem('eci_site_setup_done')==='1'?'none':'block'):'none';
+     $('appShell').style.display=user?(localStorage.getItem('eci_site_setup_done')==='1'?'block':'none'):'none';
+     if(user){$('siteUrl').value=getSiteUrl();subscribeToParts();setStatus('Đã đăng nhập. Đang kết nối dữ liệu kho...');}
      else{if(unsubscribeParts)unsubscribeParts();unsubscribeParts=null;parts=[];render();setStatus('Chưa đăng nhập kho dùng chung.','');}
    });
  }catch(err){setStatus('Lỗi khởi tạo Firebase: '+err.message,'err');}
 }
 $('siteUrl').value=getSiteUrl();
+
+function showView(view){
+ const allowed=['overview','inventory','add','qr'];
+ if(!allowed.includes(view))view='overview';
+ document.querySelectorAll('[data-view-panel]').forEach(el=>el.hidden=el.dataset.viewPanel!==view);
+ document.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('active',el.dataset.view===view));
+ if(view==='inventory')render();
+ if(view==='add')$('code').focus({preventScroll:true});
+}
+document.querySelectorAll('[data-view]').forEach(el=>el.addEventListener('click',()=>showView(el.dataset.view)));
+function enterInventory(){
+ if(!requireLogin())return;
+ if(localStorage.getItem('eci_site_setup_done')!=='1'){$('setupScreen').style.display='block';$('appShell').style.display='none';return;}
+ $('setupScreen').style.display='none';$('appShell').style.display='block';showView('overview');
+}
 render();initFirebase();
 (function openPartFromLink(){
  const code=new URLSearchParams(location.search).get('code');if(!code)return;
