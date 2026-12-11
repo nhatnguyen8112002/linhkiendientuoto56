@@ -118,6 +118,68 @@ function printAllQR(){
  win.document.write(`<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>Tem QR linh kiện</title><script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"><\/script><style>body{font:12px Arial;margin:10mm}.sheet{display:grid;grid-template-columns:repeat(3,1fr);gap:5mm}.label{border:1px dashed #777;padding:4mm;text-align:center;break-inside:avoid;min-height:43mm}.code{font-weight:bold;font-size:14px}.name{margin:3px 0}.place{font-size:10px;color:#333}.qr{display:flex;justify-content:center;margin-top:4px}.qr img{width:105px;height:105px}@media print{button{display:none}}</style></head><body><button onclick="window.print()">In toàn bộ nhãn QR</button><div class="sheet">${labels}</div><script>const codes=${codes};const base=${base};codes.forEach((code,i)=>{const u=new URL(base);u.searchParams.set('code',code);new QRCode(document.getElementById('qr'+i),{text:u.href,width:105,height:105,correctLevel:QRCode.CorrectLevel.M});});<\/script></body></html>`);
  win.document.close();
 }
+
+async function exportAllQRPDF(btn){
+ if(!requireLogin())return;
+ if(!parts.length){alert('Kho chưa có linh kiện để xuất QR.');return;}
+ if(typeof QRCode==='undefined'||typeof html2canvas==='undefined'||!window.jspdf){
+  alert('Không tải được thư viện xuất PDF. Hãy kiểm tra kết nối Internet rồi tải lại website.');return;
+ }
+ if(btn){btn.disabled=true;btn.textContent='Đang tạo PDF...';}
+ const pageWidth=794,pageHeight=1123,perPage=12;
+ const totalPages=Math.ceil(parts.length/perPage);
+ const holder=document.createElement('div');
+ holder.style.cssText='position:fixed;left:-12000px;top:0;width:'+pageWidth+'px;z-index:-1;';
+ document.body.appendChild(holder);
+ try{
+  const {jsPDF}=window.jspdf;
+  const pdf=new jsPDF({orientation:'portrait',unit:'mm',format:'a4',compress:true});
+  for(let pageIndex=0;pageIndex<totalPages;pageIndex++){
+   const batch=parts.slice(pageIndex*perPage,(pageIndex+1)*perPage);
+   const page=document.createElement('div');
+   page.style.cssText='width:'+pageWidth+'px;height:'+pageHeight+'px;box-sizing:border-box;padding:30px;background:#fff;color:#17243a;font-family:Arial,sans-serif;display:flex;flex-direction:column;';
+   const header=document.createElement('div');
+   header.style.cssText='height:54px;flex:0 0 54px;border-bottom:2px solid #1d3554;margin-bottom:18px;display:flex;align-items:flex-start;justify-content:space-between;';
+   header.innerHTML='<div><div style="font-size:23px;font-weight:700;letter-spacing:.5px">ECI · TEM QR LINH KIỆN</div><div style="font-size:12px;color:#64748b;margin-top:3px">Danh mục linh kiện điện tử · Kho dùng chung</div></div><div style="font-size:12px;color:#64748b;padding-top:7px">Trang '+(pageIndex+1)+' / '+totalPages+'</div>';
+   page.appendChild(header);
+   const grid=document.createElement('div');
+   grid.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(4,minmax(0,1fr));gap:14px;flex:1;min-height:0;';
+   batch.forEach(p=>{
+    const label=document.createElement('div');
+    label.style.cssText='border:1.5px dashed #9aa8ba;border-radius:10px;box-sizing:border-box;padding:12px 8px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;overflow:hidden;';
+    const code=document.createElement('div');
+    code.textContent=p.code||'';
+    code.style.cssText='font-size:17px;font-weight:700;color:#14243a;line-height:1.25;overflow-wrap:anywhere;max-width:100%;';
+    const name=document.createElement('div');
+    name.textContent=p.name||'';
+    name.style.cssText='font-size:13px;font-weight:600;color:#34465d;line-height:1.3;margin-top:4px;max-height:34px;overflow:hidden;';
+    const qr=document.createElement('div');
+    qr.style.cssText='width:148px;height:148px;display:flex;align-items:center;justify-content:center;margin:8px auto 5px;flex:0 0 148px;';
+    const place=document.createElement('div');
+    place.textContent=locationText(p);
+    place.style.cssText='font-size:10px;color:#526174;line-height:1.3;max-height:28px;overflow:hidden;overflow-wrap:anywhere;';
+    label.append(code,name,qr,place);
+    grid.appendChild(label);
+    new QRCode(qr,{text:qrPayload(p.code),width:140,height:140,correctLevel:QRCode.CorrectLevel.H});
+   });
+   page.appendChild(grid);
+   holder.appendChild(page);
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+   const canvas=await html2canvas(page,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false});
+   if(pageIndex>0)pdf.addPage('a4','portrait');
+   pdf.addImage(canvas.toDataURL('image/jpeg',0.96),'JPEG',0,0,210,297,undefined,'FAST');
+   holder.removeChild(page);
+  }
+  pdf.save('ECI_Tem_QR_Toan_Bo_Kho.pdf');
+ }catch(err){
+  console.error(err);
+  alert('Chưa tạo được PDF: '+(err.message||err));
+ }finally{
+  holder.remove();
+  if(btn){btn.disabled=false;btn.textContent='Tải PDF tem QR';}
+ }
+}
+
 async function login(){
  if(!auth){alert('Firebase chưa được cấu hình. Hãy điền firebase-config.js.');return;}
  const email=$('loginEmail').value.trim(),password=$('loginPassword').value;
