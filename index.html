@@ -1,124 +1,60 @@
-<!DOCTYPE html>
-<html lang="vi">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Quản lý kho linh kiện điện tử bằng QR</title>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
-<!-- Firebase compat SDK: giữ app.js dạng JavaScript thông thường -->
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
-<script src="./firebase-config.js"></script>
+<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#14243a"><title>ECI | Quản lý kho linh kiện điện tử</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script><script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script><script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script><script src="./firebase-config.js"></script>
 <style>
-:root{--bg:#f3f6fb;--card:#fff;--ink:#172033;--muted:#64748b;--blue:#2563eb;--line:#dbe3ef;--red:#dc2626;--green:#15803d}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
-header{background:#14213d;color:#fff;padding:22px max(18px,calc((100% - 1180px)/2)}
-header h1{margin:0;font-size:24px}header p{margin:5px 0 0;color:#cbd5e1}
-main{max-width:1180px;margin:22px auto;padding:0 16px}.toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
-input,select,button{font:inherit;border-radius:9px;padding:10px 12px;border:1px solid var(--line)}
-input,select{background:#fff;min-width:0}button{cursor:pointer;background:var(--blue);color:white;border:0;font-weight:600}
-button.secondary{background:#e8eef9;color:#1e3a8a}button.danger{background:#fee2e2;color:#991b1b}
-button:disabled{opacity:.5;cursor:not-allowed}
-.search{flex:1;min-width:230px}.layout{display:grid;grid-template-columns:minmax(280px,390px) 1fr;gap:16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 4px 18px #17203308}
-h2{font-size:18px;margin:0 0 14px}.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.field{display:flex;flex-direction:column;gap:4px}.field.full{grid-column:1/-1}.field label{font-size:13px;color:var(--muted);font-weight:600}
-.field input{width:100%}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
-.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:610px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);vertical-align:middle}th{font-size:12px;text-transform:uppercase;color:var(--muted);letter-spacing:.04em}td small{color:var(--muted)}
-.loc{font-weight:650;color:#1d4ed8}.empty{text-align:center;color:var(--muted);padding:28px}
-#qrModal{display:none;position:fixed;inset:0;background:#0f172a99;z-index:5;align-items:center;justify-content:center;padding:16px}
-.modal{background:white;border-radius:16px;padding:22px;max-width:420px;width:100%;text-align:center;max-height:90vh;overflow:auto}
-#qrcode{display:flex;justify-content:center;margin:16px auto}#reader{width:100%;max-width:420px;margin:12px auto}
-.hint{font-size:13px;color:var(--muted)}.stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}.stat{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px}.stat b{font-size:20px;display:block}
-.status{padding:10px 13px;border-radius:10px;background:#eff6ff;color:#1e40af;margin:0 0 14px;font-size:14px}
-.status.ok{background:#f0fdf4;color:#166534}.status.err{background:#fef2f2;color:#991b1b}
-.authgrid{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end}
-@media(max-width:800px){.layout{grid-template-columns:1fr}.formgrid{grid-template-columns:1fr 1fr}}
-@media(max-width:600px){.authgrid{grid-template-columns:1fr}.authgrid button{width:100%}}
-@media(max-width:450px){.formgrid{grid-template-columns:1fr}.field.full{grid-column:auto}}
-@media print{body *{visibility:hidden}#qrModal,#qrModal *{visibility:visible}#qrModal{display:flex!important;position:absolute;background:white;inset:0}.modal{box-shadow:none}}
+:root{--navy:#14243a;--navy2:#1d3554;--blue:#2563eb;--blue2:#1d4ed8;--ink:#182538;--muted:#68778b;--line:#e4eaf1;--bg:#f3f6fa;--white:#fff;--green:#16845b;--amber:#a76508;--red:#c33b43;--shadow:0 8px 28px rgba(20,36,58,.055);--radius:16px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+button,input{font:inherit}button{cursor:pointer;border:1px solid transparent;border-radius:10px;padding:10px 15px;background:var(--blue);color:#fff;font-size:13px;font-weight:700;transition:.16s}button:hover{background:var(--blue2);transform:translateY(-1px)}button.secondary{background:#fff;border-color:#dce4ee;color:#34465d}button.secondary:hover{background:#f4f7fb}button.danger{background:#fff1f1;color:#b52e39;border-color:#f5dada}button.danger:hover{background:#ffe6e6}button:disabled{opacity:.55;cursor:not-allowed}
+input,select{width:100%;min-width:0;border:1px solid #d7e0eb;border-radius:10px;padding:11px 12px;background:#fff;color:var(--ink);outline:none}input:focus,select:focus{border-color:#7ba0ef;box-shadow:0 0 0 3px #2563eb18}input::placeholder{color:#9aa6b5}
+.topbar{background:linear-gradient(115deg,var(--navy),var(--navy2));color:#fff;padding:17px 24px;box-shadow:0 4px 20px #14243a20}.topbar-inner{max-width:1480px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:20px}.brand{display:flex;align-items:center;gap:13px}.brand-icon{width:44px;height:44px;border-radius:13px;background:#ffffff16;border:1px solid #ffffff25;display:grid;place-items:center;font-size:22px}.brand h1{font-size:18px;line-height:1.25;margin:0;letter-spacing:-.3px}.brand p{margin:3px 0 0;color:#c2cede;font-size:11px;letter-spacing:.08em}.top-right{display:flex;align-items:center;gap:10px}.top-pill{padding:7px 11px;border:1px solid #ffffff2d;border-radius:99px;color:#e0e9f5;font-size:11px}.top-right button{background:#ffffff15;border-color:#ffffff35;color:white}
+main{max-width:1480px;margin:26px auto 44px;padding:0 24px}.status{display:flex;align-items:center;gap:9px;padding:10px 13px;margin-bottom:18px;border:1px solid #d9e4f4;border-radius:11px;background:#eef4ff;color:#244a88;font-size:12px}.status:before{content:"";width:8px;height:8px;border-radius:50%;background:#4d83df}.status.ok{background:#effaf5;border-color:#d4eee1;color:#176747}.status.ok:before{background:#20a36b}.status.err{background:#fff3f2;border-color:#f3d9d7;color:#a52d35}.status.err:before{background:#d84d55}
+.login-screen{min-height:calc(100vh - 190px);display:grid;place-items:center}.login-card{width:min(100%,480px);padding:34px;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 18px 55px #14243a12}.login-brand{width:54px;height:54px;border-radius:16px;background:#eaf1ff;color:var(--blue);display:grid;place-items:center;font-size:25px;margin-bottom:20px}.login-card h2{font-size:23px;letter-spacing:-.5px;margin:0 0 6px}.login-card .lead{color:var(--muted);font-size:13px;margin:0 0 24px}.field{display:flex;flex-direction:column;gap:7px;min-width:0}.field label{font-size:12px;font-weight:700;color:#526174}.login-fields{display:grid;gap:14px}.login-card #loginBtn{width:100%;margin-top:5px;padding:12px}.hint{font-size:12px;color:var(--muted)}#accountInfo{margin:12px 0 0}.auth-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.setup-card{max-width:780px;margin:30px auto;padding:30px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}.step-label{font-size:11px;font-weight:800;color:var(--blue);letter-spacing:.12em;text-transform:uppercase}.setup-card h2{font-size:24px;margin:8px 0}.setup-card p{color:var(--muted)}.setup-tip{padding:13px 15px;border-radius:11px;background:#f2f6fd;color:#50617a;font-size:12px;margin:16px 0}
+.app-shell{display:none}.page-title{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;margin:4px 0 20px}.eyebrow{font-size:10px;font-weight:800;letter-spacing:.14em;color:var(--blue);text-transform:uppercase}.page-title h2{font-size:26px;letter-spacing:-.7px;margin:4px 0}.page-title p{margin:0;color:var(--muted);font-size:13px}.user-chip{font-size:12px;color:#42536a;background:#fff;border:1px solid var(--line);border-radius:99px;padding:8px 12px}
+.nav-tabs{display:flex;gap:6px;padding:6px;background:#e9eef5;border:1px solid #e0e7ef;border-radius:13px;margin:0 0 20px;overflow:auto}.nav-tabs button{background:transparent;color:#5b6a7e;border:0;padding:10px 16px;white-space:nowrap}.nav-tabs button:hover{background:#fff;transform:none}.nav-tabs button.active{background:#fff;color:var(--blue);box-shadow:0 2px 8px #17203310}
+.panel[hidden]{display:none!important}.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:21px;box-shadow:var(--shadow);min-width:0}.card h3{font-size:15px;margin:0;color:#1b2a3e}.card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}.sub{font-size:12px;color:var(--muted);margin-top:4px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}.stat{padding:19px;background:#fff;border:1px solid var(--line);border-radius:15px;box-shadow:var(--shadow)}.stat-top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:11px;font-weight:700}.stat-icon{width:32px;height:32px;display:grid;place-items:center;border-radius:10px;background:#edf3ff;color:var(--blue);font-size:16px}.stat b{display:block;font-size:27px;line-height:1.25;margin-top:11px;letter-spacing:-.7px;font-variant-numeric:tabular-nums}.stat small{color:var(--muted);font-size:11px}
+.overview-grid{display:grid;grid-template-columns:1.35fr 1fr;gap:16px}.quick-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.quick-actions button{min-height:76px;text-align:left;padding:14px;background:#f8faff;color:#2b456d;border:1px solid #e3eaf5}.quick-actions button strong{display:block;color:#20344f;margin-bottom:3px}.quick-actions button span{font-size:11px;color:#718096;font-weight:500}
+.toolbar{display:flex;gap:9px;flex-wrap:wrap;margin-bottom:14px}.toolbar .search{flex:1 1 300px}.toolbar button{white-space:nowrap}.table-card{padding:0;overflow:hidden}.table-head{padding:20px 21px 15px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:12px}.count{font-size:11px;font-weight:800;color:#526783;background:#f0f4fa;border:1px solid #e2e9f2;border-radius:99px;padding:6px 10px;white-space:nowrap}.tablewrap{overflow:auto}table{width:100%;border-collapse:separate;border-spacing:0;min-width:760px}th,td{text-align:left;padding:13px 15px;border-bottom:1px solid #edf0f4;vertical-align:middle}th{background:#f8fafc;color:#778397;font-size:10px;text-transform:uppercase;letter-spacing:.09em;font-weight:800;white-space:nowrap}tbody tr:hover{background:#fafcff}tbody tr:last-child td{border-bottom:0}td{font-size:13px;color:#354258}td b{font-size:13px;color:#1c2e48}td small{display:block;margin-top:3px;color:#7a8798;font-size:11px}.loc{font-weight:650;color:#345a9c;font-size:12px}.qty-pill{display:inline-flex;align-items:center;justify-content:center;min-width:38px;padding:5px 9px;border-radius:7px;background:#edf7f2;color:#18724e;font-weight:800;font-size:12px}.qty-pill.low{background:#fff5e7;color:#9a5b08}.qty-pill.zero{background:#fff0f0;color:#b52e39}.row-actions{display:flex;gap:5px;white-space:nowrap}.row-actions button{padding:6px 9px;font-size:11px;border-radius:7px}.empty{text-align:center;color:#7b8797;padding:44px 18px;font-size:13px}.empty:before{content:"▤";display:block;font-size:27px;color:#b6c2d1;margin-bottom:8px}
+.formgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.field.full{grid-column:1/-1}.form-actions{display:flex;gap:9px;margin-top:18px;flex-wrap:wrap}.form-note{padding:11px 13px;border-radius:10px;background:#f6f8fb;color:#687588;font-size:11px;margin-top:15px}.qr-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.tool-card{padding:20px;border:1px solid var(--line);border-radius:14px;background:#fff}.tool-card h3{margin:0 0 5px}.tool-card p{margin:0 0 14px;color:var(--muted);font-size:12px}
+#qrModal{display:none;position:fixed;inset:0;background:#101d30b8;backdrop-filter:blur(4px);z-index:20;align-items:center;justify-content:center;padding:18px}.modal{background:white;border:1px solid #e4e9f0;border-radius:18px;padding:25px;max-width:440px;width:100%;text-align:center;max-height:90vh;overflow:auto;box-shadow:0 24px 70px #06132655}.modal h2{font-size:18px;margin:0 0 12px}#qrcode{display:flex;justify-content:center;margin:18px auto}#reader{width:100%;max-width:420px;margin:12px auto}.modal .actions{justify-content:center}.modal #modalInfo{color:#526174;font-size:13px;line-height:1.7}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}footer{text-align:center;color:#8994a4;font-size:11px;padding:0 20px 25px}
+@media(max-width:900px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.overview-grid{grid-template-columns:1fr}}@media(max-width:620px){.topbar{padding:14px}.topbar-inner{align-items:flex-start}.brand h1{font-size:15px}.brand p{font-size:9px}.top-pill{display:none}main{padding:0 13px;margin:18px auto 30px}.page-title{align-items:flex-start;flex-direction:column}.page-title h2{font-size:22px}.card{padding:16px}.stats{gap:9px}.stat{padding:13px}.stat b{font-size:23px}.nav-tabs{margin-left:-2px;margin-right:-2px}.nav-tabs button{padding:9px 12px}.toolbar button{flex:1 1 calc(50% - 8px)}.toolbar .search{flex-basis:100%}.formgrid,.qr-tools{grid-template-columns:1fr}.field.full{grid-column:auto}.login-card{padding:24px}.setup-card{padding:20px}.user-chip{max-width:100%;overflow-wrap:anywhere}}@media print{body *{visibility:hidden}#qrModal,#qrModal *{visibility:visible}#qrModal{display:flex!important;position:absolute;background:white;inset:0;backdrop-filter:none}.modal{box-shadow:none;border:0}}
 </style>
 </head>
 <body>
-<header><h1>Quản lý kho linh kiện điện tử</h1><p>Tra cứu vị trí linh kiện bằng mã hàng hoặc quét mã QR.</p></header>
+<header class="topbar"><div class="topbar-inner"><div class="brand"><div class="brand-icon">▦</div><div><h1>ECI · QUẢN LÝ KHO LINH KIỆN</h1><p>ELECTRONIC COMPONENTS INVENTORY</p></div></div><div class="top-right"><span class="top-pill">● KHO DÙNG CHUNG</span><button id="logoutBtn" type="button" onclick="logout()" style="display:none">Đăng xuất</button></div></div></header>
 <main>
-  <div id="connectionStatus" class="status">Đang kiểm tra kết nối cơ sở dữ liệu...</div>
-  <section class="card" style="margin-bottom:14px">
-    <h2>Đăng nhập kho dùng chung</h2>
-    <p class="hint">Dùng cùng một tài khoản trên máy tính và điện thoại. Tài khoản được tạo trước trong Firebase Console.</p>
-    <div class="authgrid">
-      <div class="field"><label for="loginEmail">Email</label><input id="loginEmail" type="email" autocomplete="username" placeholder="email@example.com"></div>
-      <div class="field"><label for="loginPassword">Mật khẩu</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Mật khẩu"></div>
-      <button id="loginBtn" type="button" onclick="login()">Đăng nhập</button>
-    </div>
-    <div class="actions"><button id="logoutBtn" type="button" class="secondary" onclick="logout()" style="display:none">Đăng xuất</button>
-      <button id="migrateBtn" type="button" class="secondary" onclick="uploadOldLocalData()" style="display:none">Đưa dữ liệu trên máy này lên kho chung</button></div>
-    <p id="accountInfo" class="hint">Chưa đăng nhập.</p>
+ <div id="connectionStatus" class="status">Đang kiểm tra kết nối Firebase...</div>
+ <section id="loginScreen" class="login-screen">
+  <div class="login-card"><div class="login-brand">▦</div><div class="eyebrow">SECURE WAREHOUSE ACCESS</div><h2>Đăng nhập hệ thống</h2><p class="lead">Đăng nhập để truy cập dữ liệu kho dùng chung trên máy tính và điện thoại.</p>
+   <div class="login-fields"><div class="field"><label for="loginEmail">Địa chỉ email</label><input id="loginEmail" type="email" autocomplete="username" placeholder="email@example.com"></div><div class="field"><label for="loginPassword">Mật khẩu</label><input id="loginPassword" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu"></div><button id="loginBtn" type="button" onclick="login()">Đăng nhập vào kho</button></div>
+   <p id="accountInfo" class="hint">Chưa đăng nhập.</p><div class="auth-actions"><button id="migrateBtn" type="button" class="secondary" onclick="uploadOldLocalData()" style="display:none">Chuyển dữ liệu cũ lên kho chung</button></div>
+  </div>
+ </section>
+ <section id="setupScreen" class="setup-card" style="display:none"><div class="step-label">BƯỚC 02 · THIẾT LẬP WEBSITE</div><h2>Thiết lập địa chỉ website kho</h2><p>Địa chỉ này được nhúng vào mã QR. Khi quét QR, điện thoại sẽ mở đúng website và tra cứu linh kiện trên Firestore.</p><div class="field"><label for="siteUrl">Địa chỉ GitHub Pages</label><input id="siteUrl" placeholder="https://nhatnguyen8112002.github.io/linhkiendientuoto56/"></div><div class="setup-tip">Địa chỉ dự kiến theo repository hiện tại: <b>https://nhatnguyen8112002.github.io/linhkiendientuoto56/</b>. Nếu tên repository thay đổi, hãy cập nhật đường dẫn tương ứng.</div><div class="actions"><button type="button" onclick="saveSiteUrl()">Lưu địa chỉ và vào kho</button><button type="button" class="secondary" onclick="logout()">Đăng xuất</button></div></section>
+ <section id="appShell" class="app-shell" style="display:none">
+  <div class="page-title"><div><div class="eyebrow">WAREHOUSE MANAGEMENT</div><h2 id="sectionTitle">Tổng quan kho</h2><p id="sectionDesc">Theo dõi tình hình tồn kho và hoạt động hệ thống.</p></div><div id="userChip" class="user-chip">Tài khoản đang đăng nhập</div></div>
+  <nav class="nav-tabs" aria-label="Các khu vực quản lý"><button type="button" data-view="overview" class="active">▦ Tổng quan</button><button type="button" data-view="inventory">☷ Danh mục linh kiện</button><button type="button" data-view="add">＋ Thêm linh kiện</button><button type="button" data-view="qr">▣ QR & dữ liệu</button></nav>
+  <section class="panel" data-view-panel="overview">
+   <div class="stats"><div class="stat"><div class="stat-top">MÃ LINH KIỆN <span class="stat-icon">▤</span></div><b id="totalItems">0</b><small>Tổng số mã đang quản lý</small></div><div class="stat"><div class="stat-top">TỔNG TỒN KHO <span class="stat-icon">▦</span></div><b id="totalQty">0</b><small>Tổng số lượng linh kiện</small></div><div class="stat"><div class="stat-top">KẾT NỐI <span class="stat-icon">⌁</span></div><b style="font-size:20px">Live</b><small>Đồng bộ Firestore trực tiếp</small></div><div class="stat"><div class="stat-top">TÀI KHOẢN <span class="stat-icon">◎</span></div><b style="font-size:20px">Active</b><small>Đã xác thực người dùng</small></div></div>
+   <div class="overview-grid"><div class="card"><div class="card-head"><div><h3>Hoạt động quản lý kho</h3><div class="sub">Truy cập nhanh các nghiệp vụ thường dùng.</div></div></div><div class="quick-actions"><button onclick="showView('inventory')"><strong>Danh mục linh kiện</strong><span>Tra cứu và quản lý tồn kho</span></button><button onclick="showView('add')"><strong>Thêm linh kiện</strong><span>Khai báo mã hàng mới</span></button><button onclick="showView('qr')"><strong>Quét mã QR</strong><span>Tra cứu nhanh bằng camera</span></button><button onclick="showView('qr');printAllQR()"><strong>In tem QR</strong><span>In nhãn cho toàn bộ kho</span></button></div></div><div class="card"><div class="card-head"><div><h3>Thông tin hệ thống</h3><div class="sub">Cấu hình website và đồng bộ.</div></div></div><p class="hint">Website dùng trong mã QR:</p><p id="siteUrlDisplay" style="font-weight:700;overflow-wrap:anywhere;color:#2457d6"></p><p class="hint">Dữ liệu được lưu trên Cloud Firestore. Khi một thiết bị thêm hoặc sửa linh kiện, các thiết bị đăng nhập cùng tài khoản sẽ nhận cập nhật tự động.</p><button class="secondary" onclick="showView('qr')">Mở công cụ QR & dữ liệu</button></div></div>
   </section>
-  <div class="stats">
-    <div class="stat"><b id="totalItems">0</b><small>Mã linh kiện</small></div>
-    <div class="stat"><b id="totalQty">0</b><small>Tổng số lượng</small></div>
-  </div>
-  <div class="card" style="margin-bottom:14px">
-    <h2>Địa chỉ website dùng trong mã QR</h2>
-    <div class="field">
-      <label for="siteUrl">Đường dẫn website đã đăng tải phần mềm</label>
-      <input id="siteUrl" placeholder="https://nhatnguyen8112002.github.io/linhkien/">
-    </div>
-    <p class="hint">Dùng địa chỉ GitHub Pages của kho. QR sẽ mở website và tự tra cứu mã linh kiện từ cơ sở dữ liệu dùng chung.</p>
-    <div class="actions"><button type="button" class="secondary" onclick="saveSiteUrl()">Lưu địa chỉ website</button></div>
-  </div>
-  <div class="toolbar">
-    <input id="search" class="search" placeholder="Nhập mã / tên linh kiện / vị trí để tìm..." oninput="render()">
-    <button onclick="openScanner()">Quét QR bằng camera</button>
-    <button class="secondary" onclick="document.getElementById('importFile').click()">Nhập dữ liệu JSON</button>
-    <button class="secondary" onclick="exportData()">Xuất dữ liệu JSON</button>
-    <button class="secondary" onclick="printAllQR()">In QR toàn bộ kho</button>
-    <input id="importFile" type="file" accept="application/json" hidden onchange="importData(event)">
-  </div>
-  <div class="layout">
-    <section class="card">
-      <h2 id="formTitle">Thêm linh kiện mới</h2>
-      <form id="partForm">
-        <div class="formgrid">
-          <div class="field"><label for="code">Mã linh kiện *</label><input id="code" required placeholder="VD: RES-10K"></div>
-          <div class="field"><label for="name">Tên linh kiện *</label><input id="name" required placeholder="Điện trở 10kΩ"></div>
-          <div class="field"><label for="category">Nhóm linh kiện</label><input id="category" placeholder="Điện trở, IC, tụ..."></div>
-          <div class="field"><label for="qty">Số lượng</label><input id="qty" type="number" min="0" value="1"></div>
-          <div class="field"><label for="zone">Khu vực</label><input id="zone" placeholder="Khu A"></div>
-          <div class="field"><label for="shelf">Kệ</label><input id="shelf" placeholder="Kệ 02"></div>
-          <div class="field"><label for="drawer">Ngăn / tầng</label><input id="drawer" placeholder="Ngăn 05"></div>
-          <div class="field"><label for="box">Hộp / khay</label><input id="box" placeholder="Hộp B3"></div>
-          <div class="field full"><label for="note">Ghi chú / thông số</label><input id="note" placeholder="Điện áp, công suất, package..."></div>
-        </div>
-        <div class="actions">
-          <button type="submit">Lưu linh kiện</button>
-          <button type="button" class="secondary" onclick="resetForm()">Làm mới</button>
-        </div>
-      </form>
-      <p class="hint">* Mã linh kiện phải là duy nhất. Mỗi mã sẽ có một QR riêng, chứa mã để tra cứu vị trí.</p>
-    </section>
-    <section class="card">
-      <h2>Danh sách linh kiện</h2>
-      <div class="tablewrap"><table><thead><tr><th>Mã / Tên</th><th>Vị trí lưu trữ</th><th>SL</th><th>Thao tác</th></tr></thead><tbody id="partsBody"></tbody></table></div>
-      <div id="empty" class="empty">Chưa có dữ liệu. Hãy đăng nhập và thêm linh kiện.</div>
-    </section>
-  </div>
+  <section class="panel" data-view-panel="inventory" hidden>
+   <div class="toolbar"><input id="search" class="search" placeholder="Tìm theo mã, tên, nhóm hoặc vị trí..." oninput="render()"><button onclick="openScanner()">Quét QR</button><button class="secondary" onclick="showView('add')">＋ Thêm linh kiện</button></div>
+   <section class="card table-card"><div class="table-head"><div><h3>Danh mục linh kiện</h3><div class="sub">Danh sách đang đồng bộ từ kho chung.</div></div><span class="count" id="listCount">0 BẢN GHI</span></div><div class="tablewrap"><table><thead><tr><th>Mã linh kiện / Tên</th><th>Nhóm</th><th>Vị trí lưu trữ</th><th>Số lượng</th><th>Thao tác</th></tr></thead><tbody id="partsBody"></tbody></table></div><div id="empty" class="empty">Chưa có dữ liệu. Hãy thêm linh kiện đầu tiên.</div></section>
+  </section>
+  <section class="panel" data-view-panel="add" hidden>
+   <section class="card"><div class="card-head"><div><h3 id="formTitle">Thêm linh kiện mới</h3><div class="sub">Nhập thông tin nhận dạng, số lượng và vị trí lưu trữ.</div></div></div><form id="partForm"><div class="formgrid"><div class="field"><label for="code">Mã linh kiện *</label><input id="code" required placeholder="VD: RES-10K"></div><div class="field"><label for="name">Tên linh kiện *</label><input id="name" required placeholder="Điện trở 10kΩ"></div><div class="field"><label for="category">Nhóm linh kiện</label><input id="category" placeholder="Điện trở, IC, tụ điện..."></div><div class="field"><label for="qty">Số lượng tồn</label><input id="qty" type="number" min="0" value="1"></div><div class="field"><label for="zone">Khu vực</label><input id="zone" placeholder="Khu A"></div><div class="field"><label for="shelf">Kệ</label><input id="shelf" placeholder="Kệ 02"></div><div class="field"><label for="drawer">Ngăn / tầng</label><input id="drawer" placeholder="Ngăn 05"></div><div class="field"><label for="box">Hộp / khay</label><input id="box" placeholder="Hộp B3"></div><div class="field full"><label for="note">Ghi chú / thông số kỹ thuật</label><input id="note" placeholder="Điện áp, công suất, package, mã nhà sản xuất..."></div></div><div class="form-actions"><button type="submit">Lưu linh kiện</button><button type="button" class="secondary" onclick="resetForm()">Làm mới biểu mẫu</button></div></form><div class="form-note">Mã linh kiện phải là duy nhất. Sau khi lưu, dữ liệu sẽ được đồng bộ lên kho chung và có thể tạo mã QR riêng.</div></section>
+  </section>
+  <section class="panel" data-view-panel="qr" hidden>
+   <div class="qr-tools"><div class="tool-card"><h3>Quét mã QR</h3><p>Mở camera điện thoại hoặc máy tính để đọc mã QR và tra cứu linh kiện trong kho.</p><button onclick="openScanner()">Mở camera quét QR</button></div><div class="tool-card"><h3>In mã QR toàn bộ kho</h3><p>Tạo bộ tem QR cho tất cả linh kiện đang có trong cơ sở dữ liệu.</p><button onclick="printAllQR()">Tạo trang in QR</button></div><div class="tool-card"><h3>Nhập dữ liệu kho</h3><p>Nhập danh sách linh kiện từ tệp JSON. Mã trùng sẽ được cập nhật theo dữ liệu nhập.</p><button class="secondary" onclick="document.getElementById('importFile').click()">Chọn tệp JSON</button></div><div class="tool-card"><h3>Sao lưu dữ liệu kho</h3><p>Tải dữ liệu hiện tại về máy để lưu trữ hoặc chuyển sang hệ thống khác.</p><button class="secondary" onclick="exportData()">Xuất dữ liệu JSON</button></div></div>
+   <div class="card" style="margin-top:15px"><div class="card-head"><div><h3>Địa chỉ website trong mã QR</h3><div class="sub">Thay đổi đường dẫn đích nếu chuyển repository hoặc tên miền.</div></div></div><div class="field"><label for="siteUrlEdit">Địa chỉ GitHub Pages</label><input id="siteUrlEdit" placeholder="https://..." oninput="document.getElementById('siteUrl').value=this.value"></div><div class="actions"><button class="secondary" onclick="document.getElementById('siteUrl').value=document.getElementById('siteUrlEdit').value;saveSiteUrl()">Cập nhật địa chỉ QR</button></div></div>
+   <input id="importFile" type="file" accept="application/json" hidden onchange="importData(event)">
+  </section>
+ </section>
 </main>
-<footer>Dữ liệu kho được lưu trên Cloud Firestore. Cần Internet và đăng nhập để đồng bộ giữa các thiết bị.</footer>
-<div id="qrModal">
- <div class="modal">
-  <h2 id="modalTitle">Mã QR linh kiện</h2>
-  <div id="qrcode"></div>
-  <div id="modalInfo"></div>
-  <div class="actions" style="justify-content:center">
-   <button onclick="downloadCurrentQR()">Tải QR PNG</button>
-   <button class="secondary" onclick="window.print()">In nhãn QR</button>
-   <button class="secondary" onclick="closeModal()">Đóng</button>
-  </div>
- </div>
-</div>
+<footer>ECI · Electronic Components Inventory · Dữ liệu kho được quản lý tập trung bằng Cloud Firestore.</footer>
+<div id="qrModal"><div class="modal"><h2 id="modalTitle">Mã QR linh kiện</h2><div id="qrcode"></div><div id="modalInfo"></div><div class="actions" style="justify-content:center"><button onclick="downloadCurrentQR()">Tải QR PNG</button><button class="secondary" onclick="window.print()">In nhãn QR</button><button class="secondary" onclick="closeModal()">Đóng</button></div></div></div>
 <script src="./app.js"></script>
 </body>
 </html>
